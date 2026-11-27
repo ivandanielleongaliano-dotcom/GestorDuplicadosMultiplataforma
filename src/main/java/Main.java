@@ -45,5 +45,33 @@ public class Main {
             System.err.println("   " + error);
         }
 
+        // PASO 2b: buscar duplicados con hilos, midiendo el tiempo
+        int numHilos = 4;
+        BuscadorConcurrente concurrente = new BuscadorConcurrente(numHilos);
+
+        long inicioC = System.nanoTime();
+        Map<String, List<Path>> duplicadosConcurrente = concurrente.buscar(candidatos, algoritmo);
+        long finC = System.nanoTime();
+
+        double msC = (finC - inicioC) / 1_000_000.0;
+        System.out.println("Tiempo concurrente (" + numHilos + " hilos): " + msC + " ms");
+        System.out.printf("Speedup: %.2fx%n", ms / msC);
+
+        // Comprobación de corrección: ambas versiones deben encontrar los mismos grupos
+        boolean iguales = normalizar(duplicados).equals(normalizar(duplicadosConcurrente));
+        System.out.println("¿Mismos resultados en ambas versiones? " + (iguales ? "SÍ" : "NO ← ERROR"));
+
+    }
+
+    /**
+     * Convierte el resultado a un conjunto de conjuntos, para comparar
+     * dos resultados sin que importe el orden de los grupos ni de los ficheros.
+     */
+    private static Set<Set<Path>> normalizar(Map<String, List<Path>> resultado) {
+        Set<Set<Path>> grupos = new HashSet<>();
+        for (List<Path> lista : resultado.values()) {
+            grupos.add(new HashSet<>(lista));
+        }
+        return grupos;
     }
 }
