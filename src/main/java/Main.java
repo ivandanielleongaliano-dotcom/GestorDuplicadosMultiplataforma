@@ -3,57 +3,41 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        Path raiz = Path.of("pruebaDuplicados");   // de momento fijo; luego vendrá de args
+        Path raiz = Path.of("pruebaPequena");   // de momento fijo; luego vendrá de args
         String algoritmo = "SHA-256";
+        int numHilos = 4;
+
+        // ===================== CÁLCULO =====================
 
         // PASO 1: escanear y agrupar por tamaño
         Escaner escaner = new Escaner();
         Map<Long, List<Path>> candidatos = escaner.agruparPorTamano(raiz);
-        // PASO 2: buscar duplicados por hash, midiendo el tiempo
-        // PASO 2: buscar duplicados por hash, midiendo el tiempo
+
+        // PASO 2: versión secuencial, midiendo el tiempo
         BuscadorSecuencial secuencial = new BuscadorSecuencial();
-
-        long inicio = System.nanoTime();                                   // miro el cronómetro
-        Map<String, List<Path>> duplicados = secuencial.buscar(candidatos, algoritmo);  // lo que quiero medir
-        long fin = System.nanoTime();                                      // vuelvo a mirarlo
-
+        long inicio = System.nanoTime();
+        Map<String, List<Path>> duplicados = secuencial.buscar(candidatos, algoritmo);
+        long fin = System.nanoTime();
         double ms = (fin - inicio) / 1_000_000.0;
-        System.out.println("Tiempo secuencial: " + ms + " ms");
-        // PASO 3: mostrar resultados
-        int numGrupo = 1;
-        for (Map.Entry<String, List<Path>> entrada : duplicados.entrySet()) {
-            String hash = entrada.getKey();
-            List<Path> ficheros = entrada.getValue();
 
-            System.out.println("Grupo " + numGrupo + " (" + ficheros.size() + " ficheros) - hash " + hash);
-
-            for (Path fichero : ficheros) {
-                System.out.println("   " + fichero.toString());
-            }
-            numGrupo++;
-        }
-        // PASO 4: mostrar errores
-        int totalErrores = escaner.getErrores().size() + secuencial.getErrores().size();
-        System.out.println();
-        System.err.println("Errores: " + totalErrores);
-
-        for (String error : escaner.getErrores()) {
-            System.err.println("   " + error);
-        }
-
-        for (String error : secuencial.getErrores()) {
-            System.err.println("   " + error);
-        }
-
-        // PASO 2b: buscar duplicados con hilos, midiendo el tiempo
-        int numHilos = 4;
+        // PASO 3: versión concurrente, midiendo el tiempo
         BuscadorConcurrente concurrente = new BuscadorConcurrente(numHilos);
-
         long inicioC = System.nanoTime();
         Map<String, List<Path>> duplicadosConcurrente = concurrente.buscar(candidatos, algoritmo);
         long finC = System.nanoTime();
-
         double msC = (finC - inicioC) / 1_000_000.0;
+
+        // ===================== RESULTADOS =====================
+
+        // Recuento de grupos y ficheros (para comparar con el resultado esperado del generador)
+        int totalFicheros = 0;
+        for (List<Path> grupo : duplicados.values()) {
+            totalFicheros += grupo.size();
+        }
+        System.out.println("TOTAL: " + duplicados.size() + " grupos con " + totalFicheros + " ficheros");
+
+        // Tiempos
+        System.out.println("Tiempo secuencial: " + ms + " ms");
         System.out.println("Tiempo concurrente (" + numHilos + " hilos): " + msC + " ms");
         System.out.printf("Speedup: %.2fx%n", ms / msC);
 
@@ -61,6 +45,16 @@ public class Main {
         boolean iguales = normalizar(duplicados).equals(normalizar(duplicadosConcurrente));
         System.out.println("¿Mismos resultados en ambas versiones? " + (iguales ? "SÍ" : "NO ← ERROR"));
 
+        // Errores de las tres fases
+        List<String> errores = new ArrayList<>();
+        errores.addAll(escaner.getErrores());
+        errores.addAll(secuencial.getErrores());
+        errores.addAll(concurrente.getErrores());
+
+        System.out.println("Errores: " + errores.size());
+        for (String error : errores) {
+            System.out.println("   " + error);
+        }
     }
 
     /**
