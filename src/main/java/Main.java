@@ -3,7 +3,7 @@ import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        Path raiz = Path.of("pruebaPequena");   // de momento fijo; luego vendrá de args
+        Path raiz = Path.of("pruebaGrande");   // de momento fijo; luego vendrá de args
         String algoritmo = "SHA-256";
         int numHilos = 4;
 
@@ -12,6 +12,9 @@ public class Main {
         // PASO 1: escanear y agrupar por tamaño
         Escaner escaner = new Escaner();
         Map<Long, List<Path>> candidatos = escaner.agruparPorTamano(raiz);
+
+        Benchmark benchmark = new Benchmark(candidatos, algoritmo, 5);
+        benchmark.ejecutar(new int[]{1, 2, 4, 6, 8, 12, 16});
 
         // PASO 2: versión secuencial, midiendo el tiempo
         BuscadorSecuencial secuencial = new BuscadorSecuencial();

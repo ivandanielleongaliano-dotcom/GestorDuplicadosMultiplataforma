@@ -15,6 +15,8 @@ public class GenerarConjuntos {
         try {
             // Conjunto pequeño: muchos ficheros de 1-10 KB (~11 MB en total)
             new GeneradorPruebas(SEMILLA).generar(Path.of("pruebaPequena"), 2000, 300, 1 * KB, 10 * KB);
+            new GeneradorPruebas(SEMILLA).generar(Path.of("pruebaMediana"), 500, 100, 100 * KB, 1 * MB);
+            new GeneradorPruebas(SEMILLA).generar(Path.of("pruebaGrande"), 20, 5, 20 * MB, 50 * MB);
 
             // Descomenta cuando el pequeño funcione:
             // new GeneradorPruebas(SEMILLA).generar(Path.of("pruebaMediana"), 500, 100, 100 * KB, 1 * MB);
